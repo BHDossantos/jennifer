@@ -17,7 +17,7 @@
     "simulate": "tsx src/simulator/demo.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.12.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@simplewebauthn/server": "^14.0.3",
     "fast-xml-parser": "^5.12.0",
     "fastify": "^5.12.5",
@@ -33,11 +33,11 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.17",
-    "@electric-sql/pglite-pgvector": "^0.0.18",
+    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite-pgvector": "^0.1.0",
     "@types/luxon": "^3.7.6",
     "@types/mailparser": "^3.9.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/smtp-server": "^3.5.13",
@@ -47,7 +47,7 @@
     "smtp-server": "^3.19.16",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "minimist": "^1.2.8"
