@@ -106,6 +106,19 @@ export function buildServer(j: Jennifer, opts: ServerOptions) {
     return reply.code(status).send({ error: 'error', message: redactSecrets((err as Error).message) });
   });
 
+  // Baseline headers on every response. Nothing embeds the dashboard in a frame, so SAMEORIGIN
+  // only stops clickjacking of the approval buttons; a route that sets its own value keeps it.
+  const SECURITY_HEADERS: Record<string, string> = {
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'SAMEORIGIN',
+    'permissions-policy': 'browsing-topics=()',
+  };
+  app.addHook('onSend', async (_req, reply, payload) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!reply.hasHeader(name)) reply.header(name, value);
+    return payload;
+  });
+
   app.get('/health', async () => ({ ok: true }));
   app.get('/', async (_req, reply) => reply.type('text/html').header('cache-control', 'no-cache').send(DASHBOARD_HTML));
   app.get('/manifest.webmanifest', async (_req, reply) => reply.type('application/manifest+json').send(MANIFEST));
