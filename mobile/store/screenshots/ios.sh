@@ -16,14 +16,16 @@ print(rs[-1]["identifier"])')
 echo "iOS runtime: $RUNTIME"
 TYPES=$(xcrun simctl list devicetypes -j)
 
-# Screens: name and deep link (scheme "jennifer" from app.json). The first one is the launch screen.
+# Screens: name and app route. Each is opened by relaunching the app with the launch argument
+# -storeScreen <route> (read only in sample builds, app/index.tsx); simctl openurl would stop at
+# a system confirmation prompt. The first one is the normal launch screen.
 SCREENS=(
   "01-talk|"
-  "02-today|jennifer://today"
-  "03-approvals|jennifer://actions"
-  "04-inbox|jennifer://conversations"
-  "05-conversation|jennifer://conversation/c1"
-  "06-memory|jennifer://memory"
+  "02-today|/today"
+  "03-approvals|/actions"
+  "04-inbox|/conversations"
+  "05-conversation|/conversation/c1"
+  "06-memory|/memory"
 )
 
 shoot() {
@@ -43,11 +45,12 @@ shoot() {
   xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl install "$udid" "$APP"
-  xcrun simctl launch "$udid" "$BUNDLE"
-  sleep 15
+  local first=1
   for entry in "${SCREENS[@]}"; do
-    local name="${entry%%|*}" url="${entry#*|}"
-    if [ -n "$url" ]; then xcrun simctl openurl "$udid" "$url"; sleep 6; fi
+    local name="${entry%%|*}" route="${entry#*|}"
+    xcrun simctl terminate "$udid" "$BUNDLE" >/dev/null 2>&1 || true
+    if [ -n "$route" ]; then xcrun simctl launch "$udid" "$BUNDLE" -storeScreen "$route"; else xcrun simctl launch "$udid" "$BUNDLE"; fi
+    if [ $first = 1 ]; then sleep 20; first=0; else sleep 10; fi
     xcrun simctl io "$udid" screenshot --type=png "$OUT/$folder/$name.png"
   done
   xcrun simctl shutdown "$udid" || true

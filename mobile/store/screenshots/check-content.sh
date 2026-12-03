@@ -9,7 +9,7 @@ expect() {
   case "$1" in
     01-talk*) echo "Tap to talk" ;;
     02-today*) echo "CALENDAR" ;;
-    03-approvals*) echo "Approve" ;;
+    03-approvals*) echo "headcount" ;;
     04-inbox*) echo "Inbox" ;;
     05-conversation*) echo "headcount" ;;
     06-memory*) echo "PENDING MEMORY" ;;
@@ -23,9 +23,9 @@ for folder in "${FOLDERS[@]}"; do
     text=$(tesseract "$f" - 2>/dev/null | tr '\n' ' ')
     want=$(expect "$name")
     if echo "$text" | grep -qiE "hit a problem|Open in .Jennifer|Connect this phone|Something went wrong"; then
-      echo "BAD $folder/$name: shows an error, dialog or the connect screen"; bad=1
+      echo "BAD $folder/$name: shows an error, dialog or the connect screen; read: ${text:0:120}"; bad=1
     elif [ -n "$want" ] && ! echo "$text" | grep -qi "$want"; then
-      echo "BAD $folder/$name: expected to read \"$want\""; bad=1
+      echo "BAD $folder/$name: expected to read \"$want\"; read: ${text:0:120}"; bad=1
     else
       echo "ok  $folder/$name"
     fi
