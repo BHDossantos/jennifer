@@ -1,0 +1,53 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 B&B Global Services",
+    "categories": [
+      "PRODUCTIVITY",
+      "BUSINESS"
+    ],
+    "info": {
+      "en-US": {
+        "title": "Jennifer AI Assistant",
+        "subtitle": "Your own assistant, by voice",
+        "promoText": "Ask Jennifer out loud what needs you today. Your calendar, messages and decisions in one place, and nothing goes out in your name until you approve it.",
+        "description": "Jennifer is a personal assistant you talk to. This app is the phone side of your own Jennifer: it connects to your Jennifer server with a one-time code and keeps the important things one tap away.\n\nTalk or type\nTap the circle and just talk. Jennifer listens, answers in her own voice, and keeps the conversation going until you tap again or go quiet. Prefer typing? Type below and she can read the answer aloud.\n\nSee your day\nToday shows what is on your calendar, what is waiting for your decision, and what Jennifer handled for you, such as messages sent and conversations taken care of.\n\nApprove before anything goes out\nWhen Jennifer drafts an email or a text for you, it waits in Approvals. Read it, then approve or cancel. Sensitive actions also need a recent passkey confirmation.\n\nYour inbox, in one list\nRead recent conversations across email and text in one place, with anything that still needs you marked.\n\nDecide what she remembers\nWhen Jennifer wants to remember something about you, it waits for your OK in Memory review before she uses it.\n\nAll of Jennifer\nThe Everything tab opens the full Jennifer web app, signed in with this phone's own session.\n\nPrivate by design\n- The app talks only to your Jennifer server.\n- Its sign-in is kept in the phone's secure storage, and you can revoke it from the web at any time.\n- The microphone is used only while you are talking to Jennifer.\n- No ads, no analytics, no tracking.\n\nBefore you start\nYou need a Jennifer server and access to Jennifer on the web. In Jennifer on the web, open Settings, choose Connect the iPhone app, make a code, and type it into the app. The code works once and expires after 10 minutes.",
+        "keywords": [
+          "assistant",
+          "voice",
+          "calendar",
+          "inbox",
+          "approvals",
+          "briefing",
+          "agenda",
+          "email",
+          "drafts",
+          "productivity",
+          "ai",
+          "secretary"
+        ],
+        "releaseNotes": "First release: talk or type to Jennifer, see your day, approve or cancel drafts before they go out, read your inbox and review what she wants to remember.",
+        "supportUrl": "https://jennifer-29d4.onrender.com/support",
+        "privacyPolicyUrl": "https://jennifer-29d4.onrender.com/privacy"
+      }
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "kidsAgeBand": null,
+      "seventeenPlus": false
+    }
+  }
+}

@@ -39,7 +39,8 @@ jobs:
       - name: Generate iOS project
         run: npx --no-install expo prebuild --platform ios --no-install
       - name: Install native pods
-        run: cd ios && pod install
+        # Retries: React Native's prebuilt artifact host sometimes resets the connection.
+        run: cd ios && (pod install || (sleep 30 && pod install) || (sleep 90 && pod install))
       - name: Build release simulator app with sample data (unsigned)
         run: >-
           xcodebuild -workspace ios/Jennifer.xcworkspace -scheme Jennifer
@@ -97,6 +98,8 @@ jobs:
           script: bash store/screenshots/android.sh android/app/build/outputs/apk/release/app-release.apk store-screenshots
       - name: Check pixel sizes
         run: node store/screenshots/check-sizes.mjs store-screenshots play-phone
+      - name: Play feature graphic (1024x500, from the app icon)
+        run: python3 -m pip install --quiet pillow && python3 store/screenshots/feature-graphic.py assets/icon.png store-screenshots/play-feature-graphic.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -12,3 +12,4 @@ service-account*.json
 android/
 ios/
 build/
+store-screenshots/

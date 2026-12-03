@@ -31,7 +31,8 @@
         "releaseStatus": "completed"
       },
       "ios": {
-        "ascAppId": "6820239816"
+        "ascAppId": "6820239816",
+        "metadataPath": "./store/store.config.json"
       }
     }
   }
