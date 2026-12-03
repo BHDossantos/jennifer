@@ -1,0 +1,106 @@
+name: Store screenshots
+# Builds the real app with sample data (EXPO_PUBLIC_STORE_SCREENSHOTS=1, see mobile/lib/storeScreenshots.ts)
+# and takes App Store and Google Play screenshots on simulators/emulators.
+# Needs no secrets, signs nothing, contacts no Jennifer server and submits nothing.
+# Independent of the typecheck in Jennifer Mobile CI on purpose.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/store/**'
+      - 'mobile/lib/storeScreenshots.ts'
+      - '.github/workflows/store-screenshots.yml'
+permissions:
+  contents: read
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+  EXPO_PUBLIC_STORE_SCREENSHOTS: '1'
+  # Never a real server: sample mode makes no requests, and this address cannot resolve.
+  EXPO_PUBLIC_JENNIFER_API_URL: 'https://example.invalid'
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Generate iOS project
+        run: npx --no-install expo prebuild --platform ios --no-install
+      - name: Install native pods
+        run: cd ios && pod install
+      - name: Build release simulator app with sample data (unsigned)
+        run: >-
+          xcodebuild -workspace ios/Jennifer.xcworkspace -scheme Jennifer
+          -configuration Release -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Take screenshots (iPhone 6.9", iPhone 6.5", iPad 13")
+        run: bash store/screenshots/ios.sh build/ios/Build/Products/Release-iphonesimulator/Jennifer.app store-screenshots
+      - name: Check pixel sizes
+        run: node store/screenshots/check-sizes.mjs store-screenshots ios-6.9 ios-6.5 ipad-13
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-screenshots-ios
+          path: mobile/store-screenshots
+          if-no-files-found: warn
+          retention-days: 30
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Generate Android project
+        run: npx --no-install expo prebuild --platform android --no-install
+      - name: Build release APK with sample data (debug-signed, emulator ABI only)
+        run: cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take screenshots (Play phone, 1080x1920)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: ./mobile
+          script: bash store/screenshots/android.sh android/app/build/outputs/apk/release/app-release.apk store-screenshots
+      - name: Check pixel sizes
+        run: node store/screenshots/check-sizes.mjs store-screenshots play-phone
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-screenshots-android
+          path: mobile/store-screenshots
+          if-no-files-found: warn
+          retention-days: 30

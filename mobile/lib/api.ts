@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { STORE_SCREENSHOTS, sampleResponse } from './storeScreenshots';
 
 /**
  * Jennifer's server. EAS builds set EXPO_PUBLIC_JENNIFER_API_URL (eas.json);
@@ -10,7 +11,8 @@ const KEY = 'jennifer.session.token';
 
 export const saveToken = (v: string) => SecureStore.setItemAsync(KEY, v);
 export const clearToken = () => SecureStore.deleteItemAsync(KEY);
-export const hasToken = async () => !!(await SecureStore.getItemAsync(KEY));
+/** Store screenshot builds (lib/storeScreenshots.ts) start signed in with sample data. */
+export const hasToken = async () => STORE_SCREENSHOTS || !!(await SecureStore.getItemAsync(KEY));
 
 /** Called when the server says the session is gone (revoked, expired): the app goes back to the connect screen. */
 let onSignedOut: (() => void) | undefined;
@@ -36,6 +38,7 @@ export async function handleSignedOut() {
 }
 
 async function request<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+  if (STORE_SCREENSHOTS) return sampleResponse(path, init) as T;
   const token = auth ? await SecureStore.getItemAsync(KEY) : null;
   let res: Response;
   try {
