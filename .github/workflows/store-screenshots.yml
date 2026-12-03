@@ -51,6 +51,8 @@ jobs:
         run: bash store/screenshots/ios.sh build/ios/Build/Products/Release-iphonesimulator/Jennifer.app store-screenshots
       - name: Check pixel sizes
         run: node store/screenshots/check-sizes.mjs store-screenshots ios-6.9 ios-6.5 ipad-13
+      - name: Check each screen shows what it should (OCR)
+        run: brew install --quiet tesseract >/dev/null && bash store/screenshots/check-content.sh store-screenshots ios-6.9 ios-6.5 ipad-13
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -98,6 +100,8 @@ jobs:
           script: bash store/screenshots/android.sh android/app/build/outputs/apk/release/app-release.apk store-screenshots
       - name: Check pixel sizes
         run: node store/screenshots/check-sizes.mjs store-screenshots play-phone
+      - name: Check each screen shows what it should (OCR)
+        run: sudo apt-get install -y -qq tesseract-ocr >/dev/null && bash store/screenshots/check-content.sh store-screenshots play-phone
       - name: Play feature graphic (1024x500, from the app icon)
         run: python3 -m pip install --quiet pillow && python3 store/screenshots/feature-graphic.py assets/icon.png store-screenshots/play-feature-graphic.png
       - uses: actions/upload-artifact@v7
