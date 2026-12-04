@@ -6,16 +6,23 @@ import ts from 'typescript';
 
 // Execute the real API module, replacing only native storage/platform and network.
 // No device, credentials or live backend is contacted by these unit tests.
-const code = ts.transpileModule(readFileSync(new URL('../lib/api.ts', import.meta.url), 'utf8'), {
+const transpile = (file) => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ token, status = 200, body = {}, offline = false, platform = 'ios' } = {}) {
+const code = transpile('../lib/api.ts');
+const samplesCode = transpile('../lib/storeScreenshots.ts');
+function fixture({ token, status = 200, body = {}, offline = false, platform = 'ios', env = {} } = {}) {
   const storage = new Map(token ? [['jennifer.session.token', token]] : []);
   const calls = [];
   const exports = {};
   vm.runInNewContext(code, {
-    exports, Error, process: { env: { EXPO_PUBLIC_JENNIFER_API_URL: 'https://api.example.test/' } },
+    exports, Error, process: { env: { EXPO_PUBLIC_JENNIFER_API_URL: 'https://api.example.test/', ...env } },
     require(name) {
+      if (name === './storeScreenshots') {
+        const samples = {};
+        vm.runInNewContext(samplesCode, { exports: samples, process: { env } }, { filename: 'storeScreenshots.js' });
+        return samples;
+      }
       if (name === 'expo-secure-store') return {
         getItemAsync: async (key) => storage.get(key) ?? null,
         setItemAsync: async (key, value) => { storage.set(key, value); },
@@ -90,4 +97,22 @@ test('unknown error objects are never returned directly to Text', () => {
   const { api } = fixture();
   assert.equal(api.errorText({ message: 'object' }), 'Something went wrong');
   assert.equal(api.errorText(new Error('message')), 'message');
+});
+
+test('normal builds talk to the server, not the store screenshot samples', async () => {
+  const { api, calls } = fixture({ token: 'test-token', body: { brief: { today: [] } } });
+  assert.equal(await api.hasToken(), true);
+  assert.equal(JSON.stringify(await api.JenniferAPI.today()), JSON.stringify({ brief: { today: [] } }));
+  assert.equal(calls.length, 1);
+  const signedOut = fixture();
+  assert.equal(await signedOut.api.hasToken(), false);
+});
+test('store screenshot mode shows sample data and never calls the network', async () => {
+  const { api, calls } = fixture({ env: { EXPO_PUBLIC_STORE_SCREENSHOTS: '1' } });
+  assert.equal(await api.hasToken(), true);
+  const today = await api.JenniferAPI.today();
+  assert.ok(today.brief.today.length > 0);
+  assert.ok((await api.JenniferAPI.actions('awaiting_decision')).length > 0);
+  await api.JenniferAPI.approve('a1', 1, 'hash');
+  assert.equal(calls.length, 0);
 });

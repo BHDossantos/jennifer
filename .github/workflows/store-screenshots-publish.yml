@@ -1,0 +1,54 @@
+name: Publish store screenshots to a branch
+
+# Copies the screenshots made by the "Store screenshots" workflow into the
+# `store-screenshots` branch, so they can be fetched with plain git (and later
+# uploaded by fastlane/EAS) without opening the Actions UI. List the run ids to
+# publish in .github/store-publish-runs, one per line, and push.
+on:
+  push:
+    branches: [claude/store-kit]
+    paths: ['.github/store-publish-runs']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: store-screenshots-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/store-publish-runs
+          sparse-checkout-cone-mode: false
+      - name: Download artifacts from the listed runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          grep -Eo '^[0-9]+' .github/store-publish-runs | while read -r run; do
+            echo "run $run"
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -D "out/run-$run"
+          done
+          # Flatten: each artifact keeps its own folder layout (ios-6.9/, play-phone/, ...).
+          mkdir -p publish
+          for d in out/run-*/*/; do cp -R "$d". publish/; done
+          find publish -type f | sort > publish/MANIFEST.txt
+          cat publish/MANIFEST.txt
+      - name: Push to the store-screenshots branch
+        run: |
+          set -euo pipefail
+          cd publish
+          git init -q -b store-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          { echo "Store screenshots from runs:"; grep -Eo '^[0-9]+' ../.github/store-publish-runs; } > SOURCE.txt
+          git add -A
+          git commit -q -m "Store screenshots ($(date -u +%F))"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" store-screenshots

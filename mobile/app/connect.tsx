@@ -28,7 +28,7 @@ export default function Connect() {
     <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.wrap}>
         <Text style={s.title}>Jennifer</Text>
-        <Text style={s.sub}>Connect this iPhone to your Jennifer.</Text>
+        <Text style={s.sub}>Connect this phone to your Jennifer.</Text>
         <Card>
           <Text style={s.step}>1. On your computer or in Safari, open Jennifer → Settings → “Connect the iPhone app” → Make a code.</Text>
           <Text style={s.step}>2. Type the code here.</Text>

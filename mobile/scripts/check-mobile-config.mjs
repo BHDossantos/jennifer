@@ -12,6 +12,10 @@ export function validateMobileConfig(app, eas) {
   if (!expo.icon?.endsWith('.png')) errors.push('A PNG app icon is required.');
   if (!expo.scheme) errors.push('A deep-link scheme is required.');
   if (!/^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(expo.extra?.eas?.projectId ?? '')) errors.push('The existing EAS project ID must be configured.');
+  // Store screenshot mode (lib/storeScreenshots.ts) replaces the server with sample data: never in an EAS build.
+  for (const [name, profile] of Object.entries(eas?.build ?? {})) {
+    if (profile?.env && 'EXPO_PUBLIC_STORE_SCREENSHOTS' in profile.env) errors.push(`${name} must not set EXPO_PUBLIC_STORE_SCREENSHOTS (store screenshot sample data).`);
+  }
   for (const name of ['development', 'preview', 'production']) {
     const profile = eas?.build?.[name];
     if (!profile) { errors.push(`Missing ${name} build profile.`); continue; }

@@ -6,6 +6,7 @@ import { useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { JenniferAPI, errorText } from '@/lib/api';
 import { RECORDING, listenMode, micAllowed, playBase64, sendTurn, stopSpeaking } from '@/lib/voice';
 import { C } from '@/components/ui';
+import { SAMPLE_CHAT, STORE_SCREENSHOTS } from '@/lib/storeScreenshots';
 
 type Msg = { role: 'you' | 'jennifer'; text: string };
 type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
@@ -23,7 +24,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [readAloud, setReadAloud] = useState(true);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'jennifer', text: "Hi Bruno. Tap the circle and talk to me, or type below." }]);
+  const [msgs, setMsgs] = useState<Msg[]>(STORE_SCREENSHOTS ? SAMPLE_CHAT : [{ role: 'jennifer', text: "Hi Bruno. Tap the circle and talk to me, or type below." }]);
   const sessionId = useRef<string | undefined>(undefined);
   const scroll = useRef<ScrollViewInstance>(null);
 
