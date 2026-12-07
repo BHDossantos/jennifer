@@ -17,16 +17,16 @@
     "simulate": "tsx src/simulator/demo.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@simplewebauthn/server": "^14.0.3",
     "fast-xml-parser": "^5.12.0",
     "fastify": "^5.12.5",
     "fflate": "^0.8.3",
     "imapflow": "^2.12.2",
     "luxon": "^3.7.2",
-    "mailparser": "^3.15.0",
+    "mailparser": "^3.15.2",
     "node-ical": "^0.27.7",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "web-push": "^4.0.0",
     "ws": "^8.23.1",
@@ -44,7 +44,7 @@
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2",
     "hoodiecrow-imap": "^2.1.0",
-    "smtp-server": "^3.19.16",
+    "smtp-server": "^3.21.9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
