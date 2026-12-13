@@ -35,7 +35,7 @@ Bruno's persistent executive assistant: backend foundation, policy engine, durab
     - On the iPhone: Settings → Apps → Messages → **Text Message Forwarding** → turn on your Mac (so regular SMS reach the Mac too).
     - On the Mac: install **BlueBubbles Server** (bluebubbles.app), sign in to Messages with your Apple ID, give BlueBubbles **Full Disk Access** and **Automation** permission when asked, set a server password, and turn on its **Cloudflare** proxy. Set the Mac to never sleep (System Settings → Energy) and keep it plugged in.
     - In Render, set `JENNIFER_IMESSAGE_URL` (the Cloudflare URL BlueBubbles shows), `JENNIFER_IMESSAGE_PASSWORD` (the server password) and `JENNIFER_IMESSAGE_WEBHOOK_TOKEN` (any long random string).
-    - In BlueBubbles → API & Webhooks, add `https://<your Jennifer URL>/v1/webhooks/imessage?token=<that token>` for **New Messages**.
+    - In BlueBubbles → API & Webhooks, add `https://<your Jennifer URL>/v1/webhooks/imessage?token=<that token>` for **New Messages**. (Jennifer keeps that token out of her own logs. A sender that can set headers should send it as `X-Jennifer-Webhook-Token: <that token>` instead; the header wins over `?token=`.)
     - Replies are written in your voice (they come from your own number) and wait for your OK unless you've given Jennifer standing permission for that contact. If you answer from your phone first, she drops her draft. Group chats are read for context only.
 12. **WhatsApp Business (your existing number, official Meta API):**
     - In Meta's App Dashboard (developers.facebook.com) create a Business app, add **WhatsApp**, and onboard your **existing WhatsApp Business app number** with *coexistence* (you keep using the app on your phone; chats sync both ways).

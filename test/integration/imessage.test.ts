@@ -3,7 +3,7 @@ import { createJennifer } from '../../src/app.js';
 import { FakeClock } from '../../src/core/util.js';
 import { ScriptedModel } from '../../src/core/model.js';
 import { FakeEmailProvider } from '../../src/connectors/fakeEmail.js';
-import { buildServer } from '../../src/api/server.js';
+import { buildServer, IMESSAGE_TOKEN_HEADER, redactUrlForLog } from '../../src/api/server.js';
 
 const TOKEN = 'imessage-webhook-token-0123456789';
 
@@ -43,7 +43,14 @@ function setup() {
     handle: p.isFromMe ? null : { address: p.from ?? '+393401112222' },
     chats: [{ guid: p.chat ?? 'iMessage;-;+393401112222' }],
   });
-  return { j, mac, hook, msg };
+  const hookWithHeader = (data: object, headerToken: string, queryToken?: string) =>
+    app.inject({
+      method: 'POST',
+      url: queryToken ? `/v1/webhooks/imessage?token=${queryToken}` : '/v1/webhooks/imessage',
+      headers: { [IMESSAGE_TOKEN_HEADER]: headerToken },
+      payload: { type: 'new-message', data },
+    });
+  return { j, mac, hook, hookWithHeader, msg };
 }
 
 describe('iMessage via BlueBubbles on Bruno\'s Mac', () => {
@@ -70,3 +77,24 @@ describe('iMessage via BlueBubbles on Bruno\'s Mac', () => {
     expect((await hook(msg({ guid: 'g4', chat: 'iMessage;+;chat99', text: 'Who is coming Saturday?' }))).json()).toMatchObject({ drafted: false });
   });
 });
+
+describe('iMessage webhook token', () => {
+  it('accepts the token in a header and prefers it over the query string', async () => {
+    const { hookWithHeader, msg } = setup();
+    expect((await hookWithHeader(msg({}), TOKEN)).statusCode).toBe(200);
+    // A wrong header is not rescued by a right query token: the header wins.
+    expect((await hookWithHeader(msg({ guid: 'g5' }), 'wrong-token-wrong-token-wrong', TOKEN)).statusCode).toBe(401);
+    expect((await hookWithHeader(msg({ guid: 'g6' }), TOKEN, 'wrong-token-wrong-token-wrong')).statusCode).toBe(200);
+  });
+
+  it('keeps the query-string token out of logged URLs', () => {
+    expect(redactUrlForLog(`/v1/webhooks/imessage?token=${TOKEN}`)).toBe('/v1/webhooks/imessage?token=REDACTED');
+    expect(redactUrlForLog(`/v1/webhooks/imessage?token=${TOKEN}`)).not.toContain(TOKEN);
+    expect(redactUrlForLog('/v1/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=abc&hub.challenge=42')).toBe(
+      '/v1/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=REDACTED&hub.challenge=42',
+    );
+    expect(redactUrlForLog('/v1/today?limit=5')).toBe('/v1/today?limit=5');
+    expect(redactUrlForLog('/health')).toBe('/health');
+  });
+});
+
