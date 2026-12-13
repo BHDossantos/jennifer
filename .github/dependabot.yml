@@ -26,6 +26,12 @@ updates:
     groups:
       npm-mobile-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # The Expo/React Native toolchain does not run on TypeScript 7 yet (PR #55
+      # failed 'validate': "Cannot read properties of undefined (reading 'CommonJS')").
+      # Keep TypeScript 5.x in the app; lift when Expo supports TypeScript 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: "/"
     schedule:
