@@ -91,6 +91,7 @@ const app = buildServer(j, {
   tokens: { [ownerToken]: 'owner', ...(developerToken ? { [developerToken]: 'developer' as const } : {}) },
   webhookSecret: j.config.webhookSecret ?? (dev ? 'dev-webhook-secret-change-me' : undefined),
   logger: true,
+  db,
   identity,
   gmail,
   calendars,

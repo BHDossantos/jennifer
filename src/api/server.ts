@@ -27,6 +27,7 @@ import type { GmailService } from '../connectors/gmail/service.js';
 import type { CalendarConnections } from '../calendar/remotes.js';
 import { inventoryBlockers } from '../setup/inventory.js';
 import { AUTHORITY_TEMPLATES, enableTemplate } from '../policy/templates.js';
+import type { Db } from '../db/db.js';
 
 export type Role = 'owner' | 'developer' | 'operator';
 
@@ -39,6 +40,33 @@ export interface ServerOptions {
   identity?: IdentityService;
   gmail?: GmailService;
   calendars?: CalendarConnections;
+  /** Database checked by GET /ready. */
+  db?: Pick<Db, 'query'>;
+}
+
+/** How long GET /ready waits for the database before answering 503. */
+export const READY_DB_TIMEOUT_MS = 2000;
+
+/** Header the iMessage (BlueBubbles) webhook token may be sent in; preferred over ?token=. */
+export const IMESSAGE_TOKEN_HEADER = 'x-jennifer-webhook-token';
+
+// Query parameters whose values must never reach the request logs (webhook tokens, OAuth codes).
+const SENSITIVE_QUERY_KEYS = new Set(['token', 'hub.verify_token', 'access_token', 'code']);
+
+/** The request URL as written to logs: values of sensitive query parameters replaced. */
+export function redactUrlForLog(url: string | undefined): string | undefined {
+  if (!url) return url;
+  const q = url.indexOf('?');
+  if (q < 0) return url;
+  const params = new URLSearchParams(url.slice(q + 1));
+  let changed = false;
+  for (const key of new Set(params.keys())) {
+    if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+      params.set(key, 'REDACTED');
+      changed = true;
+    }
+  }
+  return changed ? `${url.slice(0, q)}?${params.toString()}` : url;
 }
 
 declare module 'fastify' {
@@ -58,7 +86,24 @@ function digest(s: string): Buffer {
  * role; provider webhooks use signature verification instead.
  */
 export function buildServer(j: Jennifer, opts: ServerOptions) {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 5 * 1024 * 1024 });
+  const app = Fastify({
+    // Same fields as Fastify's default request serializer, but with secrets in the
+    // query string (e.g. the iMessage webhook ?token=) redacted from the logged URL.
+    logger: opts.logger
+      ? {
+          serializers: {
+            req: (req: FastifyRequest) => ({
+              method: req.method,
+              url: redactUrlForLog(req.url),
+              host: req.host,
+              remoteAddress: req.ip,
+              remotePort: req.socket?.remotePort,
+            }),
+          },
+        }
+      : false,
+    bodyLimit: 5 * 1024 * 1024,
+  });
   const tokenDigests = Object.entries(opts.tokens).map(([t, role]) => ({ d: digest(t), role }));
 
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
@@ -119,7 +164,32 @@ export function buildServer(j: Jennifer, opts: ServerOptions) {
     return payload;
   });
 
+  // Liveness: the web process is up. Render's health check uses this, so it stays
+  // independent of the database: a database outage should not make Render restart
+  // or fail deploys of a process that cannot fix it.
   app.get('/health', async () => ({ ok: true }));
+  // Readiness: the process can reach its database (SELECT 1 with a short timeout).
+  // For uptime monitors and alerts; answers 503 while the database is unreachable.
+  app.get('/ready', async (_req, reply) => {
+    reply.header('cache-control', 'no-store');
+    if (!opts.db) return { ok: true, db: 'not_configured' };
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      await Promise.race([
+        opts.db.query('SELECT 1'),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('database check timed out')), READY_DB_TIMEOUT_MS);
+        }),
+      ]);
+      return { ok: true, db: 'up' };
+    } catch {
+      // No error details in the answer or log: they can name the database host.
+      app.log.warn('readiness check: database unreachable');
+      return reply.code(503).send({ ok: false, db: 'down' });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
   app.get('/', async (_req, reply) => reply.type('text/html').header('cache-control', 'no-cache').send(DASHBOARD_HTML));
   app.get('/manifest.webmanifest', async (_req, reply) => reply.type('application/manifest+json').send(MANIFEST));
   // Company OS command center (client script, served next to the dashboard).
@@ -941,7 +1011,11 @@ export function buildServer(j: Jennifer, opts: ServerOptions) {
   app.post('/v1/webhooks/imessage', async (req, reply) => {
     const cfg = j.config.imessage;
     if (!j.imessage || !cfg.webhookToken) return reply.code(503).send({ error: 'imessage not configured' });
-    if (!verifyWebhookToken(cfg.webhookToken, (req.query as { token?: string }).token)) return reply.code(401).send({ error: 'bad token' });
+    // Prefer the token in a header (never in URLs or request logs). ?token= still works for
+    // senders such as BlueBubbles that can only be given a URL; it is redacted from our logs.
+    const headerToken = req.headers[IMESSAGE_TOKEN_HEADER];
+    const suppliedToken = typeof headerToken === 'string' && headerToken ? headerToken : (req.query as { token?: string }).token;
+    if (!verifyWebhookToken(cfg.webhookToken, suppliedToken)) return reply.code(401).send({ error: 'bad token' });
     const ev = z.object({ type: z.string(), data: z.any() }).parse(req.body);
     if (ev.type !== 'new-message' || !ev.data) return { ignored: ev.type };
     const m = ev.data as BlueBubblesMessage;
